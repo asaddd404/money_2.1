@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-text-main font-sans antialiased;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary hover:bg-primary-dark text-white font-semibold py-2.5 px-5 rounded-xl transition-all duration-200 shadow-soft hover:shadow-lg;
+  }
+  .btn-accent {
+    @apply bg-accent hover:bg-accent-light text-white font-semibold py-2.5 px-5 rounded-xl transition-all duration-200;
+  }
+}
