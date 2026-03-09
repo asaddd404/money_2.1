@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies.auth import get_current_user, CurrentUser
+from app.api.dependencies.auth import CurrentUser
 from app.api.dependencies.db import get_db
 from app.schemas.leaderboard import LeaderboardResponse, LeaderboardEntry
 from app.services.leaderboard_service import LeaderboardService
@@ -14,7 +14,7 @@ router = APIRouter()
 @router.get("/{period}", response_model=LeaderboardResponse)
 async def get_leaderboard(
     period: str,
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
     group_id: int | None = Query(None),
     limit: int = Query(50, le=100),

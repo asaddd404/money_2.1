@@ -10,21 +10,11 @@ from alembic import context
 
 from app.core.config import get_settings
 from app.models.base import Base
+# Импорты моделей оставляем как есть
 from app.models import (
-    User,
-    Center,
-    Group,
-    Enrollment,
-    Wallet,
-    WalletTransaction,
-    Product,
-    Order,
-    OrderItem,
-    Review,
-    TeacherPolicy,
-    AuditLog,
-    IdempotencyKey,
-    RefreshToken,
+    User, Center, Group, Enrollment, Wallet, WalletTransaction,
+    Product, Order, OrderItem, Review, TeacherPolicy, AuditLog,
+    IdempotencyKey, RefreshToken,
 )
 
 config = context.config
@@ -33,7 +23,9 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url.replace("+asyncpg", ""))
+
+# ГЛАВНОЕ ИСПРАВЛЕНИЕ: Передаем URL как есть, без удаления "+asyncpg" или "+psycopg"
+config.set_main_option("sqlalchemy.url", str(settings.database_url))
 
 
 def run_migrations_offline() -> None:
@@ -55,6 +47,7 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
+    # Здесь Alembic создает асинхронный движок, используя URL из настроек
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

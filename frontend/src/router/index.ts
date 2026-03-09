@@ -47,6 +47,8 @@ const router = createRouter({
           path: 'profile',
           component: () => import('@/pages/common/ProfilePage.vue'),
         },
+
+        // STUDENT
         {
           path: 'student',
           redirect: '/app/student/dashboard',
@@ -61,6 +63,8 @@ const router = createRouter({
             { path: 'orders', component: () => import('@/pages/student/OrdersPage.vue') },
           ],
         },
+
+        // TEACHER
         {
           path: 'teacher',
           redirect: '/app/teacher/dashboard',
@@ -71,6 +75,8 @@ const router = createRouter({
             { path: 'award', component: () => import('@/pages/teacher/AwardCoinsPage.vue') },
           ],
         },
+
+        // MANAGER
         {
           path: 'manager',
           redirect: '/app/manager/dashboard',
@@ -79,8 +85,11 @@ const router = createRouter({
             { path: 'groups', component: () => import('@/pages/manager/GroupsManagementPage.vue') },
             { path: 'products', component: () => import('@/pages/manager/ProductsManagementPage.vue') },
             { path: 'orders', component: () => import('@/pages/manager/OrdersManagementPage.vue') },
+            { path: 'create-user', component: () => import('@/pages/manager/CreateUserPage.vue') },
           ],
         },
+
+        // ADMIN
         {
           path: 'admin',
           redirect: '/app/admin/dashboard',
@@ -89,6 +98,7 @@ const router = createRouter({
             { path: 'users', component: () => import('@/pages/admin/UsersManagementPage.vue') },
             { path: 'policies', component: () => import('@/pages/admin/PoliciesPage.vue') },
             { path: 'audit', component: () => import('@/pages/admin/AuditLogsPage.vue') },
+            { path: 'create-user', component: () => import('@/pages/manager/CreateUserPage.vue') },
           ],
         },
       ],

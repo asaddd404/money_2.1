@@ -13,6 +13,7 @@ class GroupBase(BaseModel):
 
 
 class GroupCreate(GroupBase):
+    teacher_id: int
     center_id: int | None = None
 
 
@@ -20,6 +21,7 @@ class GroupUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     description: Optional[str] = None
     is_active: Optional[bool] = None
+    teacher_id: Optional[int] = None  # Allow updating teacher
 
 
 class GroupResponse(BaseModel):

@@ -18,7 +18,7 @@ from app.models.refresh_token import RefreshToken
 from app.repositories.user import UserRepository
 from app.repositories.refresh_token import RefreshTokenRepository
 from app.schemas.auth import TokenPair
-from app.schemas.user import UserCreate
+from app.schemas.user import UserCreate, UserCreateByAdmin
 from app.utils.exceptions import UnauthorizedError, ConflictError
 
 
@@ -40,18 +40,33 @@ class AuthService:
         self.rt_repo = RefreshTokenRepository(db)
 
     async def register(self, data: UserCreate) -> tuple[User, TokenPair]:
+        """Public registration — role is ALWAYS forced to student."""
         existing = await self.user_repo.get_by_email(data.email)
         if existing:
             raise ConflictError("Email already registered")
+
         user = User(
             email=data.email,
             hashed_password=get_password_hash(data.password),
             full_name=data.full_name,
-            role=data.role,
+            role="student",  # HARDCODED — cannot be overridden
             avatar_url=data.avatar_url,
             bio=data.bio,
         )
         user = await self.user_repo.create(user)
+
+        # If student picked a group — auto-create pending enrollment
+        if data.group_id:
+            from app.models.enrollment import Enrollment
+            from app.repositories.enrollment import EnrollmentRepository
+            enrollment_repo = EnrollmentRepository(self.db)
+            enrollment = Enrollment(
+                student_id=user.id,
+                group_id=data.group_id,
+                status="pending",
+            )
+            await enrollment_repo.create(enrollment)
+
         token_pair = self._create_tokens(user)
         rt = RefreshToken(
             user_id=user.id,
@@ -60,6 +75,22 @@ class AuthService:
         )
         await self.rt_repo.create(rt)
         return user, token_pair
+
+    async def register_by_admin(self, data: UserCreateByAdmin) -> User:
+        """Admin/manager creates teacher, manager, or admin account."""
+        existing = await self.user_repo.get_by_email(data.email)
+        if existing:
+            raise ConflictError("Email already registered")
+
+        user = User(
+            email=data.email,
+            hashed_password=get_password_hash(data.password),
+            full_name=data.full_name,
+            role=data.role,  # role allowed here — only manager/admin can call this
+            avatar_url=data.avatar_url,
+            bio=data.bio,
+        )
+        return await self.user_repo.create(user)
 
     def _create_tokens(self, user: User) -> TokenPair:
         access = create_access_token(

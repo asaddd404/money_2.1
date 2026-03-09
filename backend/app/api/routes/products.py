@@ -3,8 +3,9 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies.auth import get_current_user, require_roles, CurrentUser
+from app.api.dependencies.auth import require_roles, CurrentUser
 from app.api.dependencies.db import get_db
+from app.models.user import User
 from app.schemas.product import ProductCreate, ProductUpdate, ProductResponse
 from app.schemas.common import PaginatedResponse
 from app.services.product_service import ProductService
@@ -15,8 +16,9 @@ router = APIRouter()
 @router.post("", response_model=ProductResponse)
 async def create_product(
     data: ProductCreate,
-    current_user: CurrentUser = Depends(require_roles("manager", "admin")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("manager", "admin")),
 ):
     service = ProductService(db)
     center_id = getattr(data, "center_id", None) or current_user.center_id
@@ -26,7 +28,7 @@ async def create_product(
 
 @router.get("", response_model=PaginatedResponse[ProductResponse])
 async def list_products(
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -49,7 +51,7 @@ async def list_products(
 @router.get("/{product_id}", response_model=ProductResponse)
 async def get_product(
     product_id: int,
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ):
     service = ProductService(db)
@@ -61,8 +63,9 @@ async def get_product(
 async def update_product(
     product_id: int,
     data: ProductUpdate,
-    current_user: CurrentUser = Depends(require_roles("manager", "admin")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("manager", "admin")),
 ):
     service = ProductService(db)
     product = await service.get_by_id(product_id)
@@ -72,8 +75,9 @@ async def update_product(
 @router.delete("/{product_id}", status_code=204)
 async def delete_product(
     product_id: int,
-    current_user: CurrentUser = Depends(require_roles("manager", "admin")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("manager", "admin")),
 ):
     service = ProductService(db)
     product = await service.get_by_id(product_id)

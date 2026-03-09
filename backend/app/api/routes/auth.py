@@ -3,10 +3,11 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies.auth import get_current_user, CurrentUser
+from app.api.dependencies.auth import CurrentUser, require_roles
 from app.api.dependencies.db import get_db
+from app.models.user import User
 from app.schemas.auth import TokenPair, RefreshRequest, LogoutRequest
-from app.schemas.user import UserCreate, UserLogin, UserResponse
+from app.schemas.user import UserCreate, UserCreateByAdmin, UserLogin, UserResponse
 from app.services.auth_service import AuthService
 
 router = APIRouter()
@@ -17,6 +18,7 @@ async def register(
     data: UserCreate,
     db: AsyncSession = Depends(get_db),
 ):
+    """Public registration — always creates a student account."""
     service = AuthService(db)
     user, tokens = await service.register(data)
     return {
@@ -25,6 +27,19 @@ async def register(
         "refresh_token": tokens.refresh_token,
         "token_type": tokens.token_type,
     }
+
+
+@router.post("/create-user", response_model=UserResponse)
+async def create_user_by_admin(
+    data: UserCreateByAdmin,
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("manager", "admin")),
+):
+    """Manager/Admin only — create teacher, manager, or admin accounts."""
+    service = AuthService(db)
+    user = await service.register_by_admin(data)
+    return UserResponse.model_validate(user)
 
 
 @router.post("/login", response_model=dict)

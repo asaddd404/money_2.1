@@ -3,8 +3,9 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies.auth import get_current_user, require_roles, CurrentUser
+from app.api.dependencies.auth import require_roles, CurrentUser
 from app.api.dependencies.db import get_db
+from app.models.user import User
 from app.schemas.group import GroupCreate, GroupUpdate, GroupResponse, GroupWithTeacher
 from app.schemas.common import PaginatedResponse
 from app.services.group_service import GroupService
@@ -13,11 +14,30 @@ from app.repositories.group import GroupRepository
 router = APIRouter()
 
 
+@router.get("/public", response_model=list[GroupWithTeacher])
+async def list_groups_public(
+    db: AsyncSession = Depends(get_db),
+):
+    """Public endpoint — used on registration page. No auth required."""
+    repo = GroupRepository(db)
+    items, _ = await repo.list_groups(skip=0, limit=100, is_active=True)
+    result = []
+    for g in items:
+        count = await repo.count_students(g.id)
+        result.append(GroupWithTeacher(
+            **GroupResponse.model_validate(g).model_dump(),
+            teacher_name=g.teacher.full_name if g.teacher else None,
+            student_count=count,
+        ))
+    return result
+
+
 @router.post("", response_model=GroupResponse)
 async def create_group(
     data: GroupCreate,
-    current_user: CurrentUser = Depends(require_roles("teacher", "manager", "admin")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("teacher", "manager", "admin")),
 ):
     service = GroupService(db)
     center_id = getattr(data, "center_id", None) or current_user.center_id
@@ -27,7 +47,7 @@ async def create_group(
 
 @router.get("", response_model=PaginatedResponse[GroupWithTeacher])
 async def list_groups(
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -61,7 +81,7 @@ async def list_groups(
 @router.get("/{group_id}", response_model=GroupWithTeacher)
 async def get_group(
     group_id: int,
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ):
     service = GroupService(db)
@@ -79,8 +99,9 @@ async def get_group(
 async def update_group(
     group_id: int,
     data: GroupUpdate,
-    current_user: CurrentUser = Depends(require_roles("teacher", "manager", "admin")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("teacher", "manager", "admin")),
 ):
     service = GroupService(db)
     group = await service.get_by_id(group_id)
@@ -91,8 +112,9 @@ async def update_group(
 @router.delete("/{group_id}", status_code=204)
 async def delete_group(
     group_id: int,
-    current_user: CurrentUser = Depends(require_roles("teacher", "manager", "admin")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("teacher", "manager", "admin")),
 ):
     service = GroupService(db)
     group = await service.get_by_id(group_id)

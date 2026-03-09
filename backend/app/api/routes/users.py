@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from app.models.user import User
 from app.api.dependencies.auth import get_current_user, require_roles, CurrentUser
 from app.api.dependencies.db import get_db
 from app.schemas.user import UserResponse, UserUpdate
@@ -31,11 +31,12 @@ async def update_profile(
 
 @router.get("", response_model=PaginatedResponse[UserResponse])
 async def list_users(
-    current_user: CurrentUser = Depends(require_roles("manager", "admin")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     role: str | None = Query(None),
+    _: User = Depends(require_roles("manager", "admin")),
 ):
     repo = UserRepository(db)
     skip = (page - 1) * page_size
@@ -52,8 +53,9 @@ async def list_users(
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user(
     user_id: int,
-    current_user: CurrentUser = Depends(require_roles("manager", "admin")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("manager", "admin")),
 ):
     repo = UserRepository(db)
     user = await repo.get_by_id(user_id)

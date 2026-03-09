@@ -3,8 +3,9 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies.auth import get_current_user, require_roles, CurrentUser
+from app.api.dependencies.auth import require_roles, CurrentUser
 from app.api.dependencies.db import get_db
+from app.models.user import User
 from app.schemas.review import ReviewCreate, ReviewResponse, ReviewWithUser
 from app.schemas.common import PaginatedResponse
 from app.services.review_service import ReviewService
@@ -15,8 +16,9 @@ router = APIRouter()
 @router.post("", response_model=ReviewResponse)
 async def create_review(
     data: ReviewCreate,
-    current_user: CurrentUser = Depends(require_roles("student")),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("student")),
 ):
     service = ReviewService(db)
     review = await service.create(current_user.id, data)
@@ -25,7 +27,7 @@ async def create_review(
 
 @router.get("", response_model=list[ReviewWithUser])
 async def list_recent_reviews(
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
     limit: int = Query(10, le=50),
 ):
@@ -43,7 +45,7 @@ async def list_recent_reviews(
 @router.get("/product/{product_id}", response_model=PaginatedResponse[ReviewWithUser])
 async def list_reviews_by_product(
     product_id: int,
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),

@@ -1,7 +1,7 @@
 """User schemas."""
 
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -13,9 +13,17 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
+    """Public registration — role is always forced to 'student'."""
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=100)
-    role: str = "student"
+    group_id: Optional[int] = None  # Optional: student can pick a group on register
+
+
+class UserCreateByAdmin(UserBase):
+    """Used by manager/admin to create teacher, manager, or admin accounts."""
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=100)
+    role: Literal["teacher", "manager", "admin"] = "teacher"
 
 
 class UserLogin(BaseModel):

@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     # Database
-    database_url: str = "postgresql+asyncpg://edunation:edunation_secret@localhost:5432/edunation"
+    database_url: str = "postgresql+asyncpg://edunation:qaz@localhost:5432/money_db"
 
     # JWT
     secret_key: str = "change-me-in-production"
